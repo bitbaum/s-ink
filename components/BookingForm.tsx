@@ -1,6 +1,9 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+
+import { DictationField } from '@bitbaum/chatkit/react';
+import '@bitbaum/chatkit/styles.css';
 
 import { EMAIL } from '@/lib/contact';
 import {
@@ -44,6 +47,9 @@ export function BookingForm({ t, locale }: { t: Dictionary; locale: Locale }) {
   const [errors, setErrors] = useState<EnquiryErrors>({});
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const [files, setFiles] = useState<string[]>([]);
+  // Prose fields are controlled because the microphone writes into them; the
+  // native `name` still carries them in the FormData post.
+  const [prose, setProse] = useState<Record<string, string>>({});
   // Set once on mount. Only ever subtracted from a later reading of the *same*
   // clock — the duration is what crosses the wire, never this value.
   const [startedAt] = useState(() => Date.now());
@@ -117,6 +123,10 @@ export function BookingForm({ t, locale }: { t: Dictionary; locale: Locale }) {
 
   const [failure, setFailure] = useState('');
 
+  // Typing or dictating in a prose field clears its error once fixed, as the
+  // native inputs do through onChange. Runs after render, so FormData sees it.
+  useEffect(revalidate, [prose]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (state === 'sent') {
     return (
       <div className={styles.sent} role="status">
@@ -141,39 +151,46 @@ export function BookingForm({ t, locale }: { t: Dictionary; locale: Locale }) {
           .filter(Boolean)
           .join(' ');
 
+        if (field.kind === 'text') {
+          // Prose: chatkit's field, so the visitor can say the idea instead of
+          // typing it. It renders its own label, hint and error.
+          return (
+            <div key={field.id} className={styles.field} data-wide="true">
+              <DictationField
+                id={fieldId(field.id)}
+                name={field.id}
+                label={t.booking.fields[field.id]}
+                hint={hint}
+                error={error ? t.booking.errors[error] : null}
+                rows={4}
+                maxLength={field.max}
+                value={prose[field.id] ?? ''}
+                onValueChange={(v) => setProse((prev) => ({ ...prev, [field.id]: v }))}
+                onBlur={revalidate}
+              />
+            </div>
+          );
+        }
+
         return (
-          <p key={field.id} className={styles.field} data-wide={field.kind === 'text'}>
+          <p key={field.id} className={styles.field}>
             <label className={`micro ${styles.label}`} htmlFor={fieldId(field.id)}>
               {t.booking.fields[field.id]}
             </label>
 
-            {field.kind === 'text' ? (
-              <textarea
-                id={fieldId(field.id)}
-                name={field.id}
-                className={styles.input}
-                rows={4}
-                maxLength={field.max}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={describedBy || undefined}
-                onBlur={revalidate}
-                onChange={revalidate}
-              />
-            ) : (
-              <input
-                id={fieldId(field.id)}
-                name={field.id}
-                className={styles.input}
-                // `type="email"` is what gives a phone the @ keyboard.
-                type={field.kind === 'email' ? 'email' : 'text'}
-                maxLength={field.max}
-                autoComplete={'autoComplete' in field ? field.autoComplete : undefined}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={describedBy || undefined}
-                onBlur={revalidate}
-                onChange={revalidate}
-              />
-            )}
+            <input
+              id={fieldId(field.id)}
+              name={field.id}
+              className={styles.input}
+              // `type="email"` is what gives a phone the @ keyboard.
+              type={field.kind === 'email' ? 'email' : 'text'}
+              maxLength={field.max}
+              autoComplete={'autoComplete' in field ? field.autoComplete : undefined}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={describedBy || undefined}
+              onBlur={revalidate}
+              onChange={revalidate}
+            />
 
             {hint ? (
               <span id={`${fieldId(field.id)}-hint`} className={`micro ${styles.hint}`}>
