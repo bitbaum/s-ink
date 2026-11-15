@@ -125,7 +125,7 @@ export function BookingForm({ t, locale }: { t: Dictionary; locale: Locale }) {
 
   // Typing or dictating in a prose field clears its error once fixed, as the
   // native inputs do through onChange. Runs after render, so FormData sees it.
-  useEffect(revalidate, [prose]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(revalidate, [prose]);
 
   if (state === 'sent') {
     return (
