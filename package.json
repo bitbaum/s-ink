@@ -19,7 +19,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@bitbaum/chatkit": "^0.57.0",
+    "@bitbaum/chatkit": "^0.58.0",
     "@bitbaum/design-tokens": "^1.9.2",
     "@bitbaum/mail-kit": "^0.4.1",
     "next": "16.4.6",
